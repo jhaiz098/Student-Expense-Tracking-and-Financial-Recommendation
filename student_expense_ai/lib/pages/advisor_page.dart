@@ -8,6 +8,7 @@ import 'package:showcaseview/showcaseview.dart';
 
 import '../database/database_helper.dart';
 import '../services/ai_service.dart';
+import 'help_guide_page.dart';
 
 const Color _advisorPrimary = Color(0xFF5B45B5);
 const Color _advisorPurpleLight = Color(0xFFB9A8FF);
@@ -250,6 +251,106 @@ class _AdvisorPageState extends State<AdvisorPage> {
     }
   }
 
+  void _openHelpGuide() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const HelpGuidePage()),
+    );
+  }
+
+  void _showContextHelp(String title, String message, {Color? iconColor}) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: _card,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: _muted.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Icon(
+                    Icons.help_outline_rounded,
+                    color: iconColor ?? _purple,
+                    size: 22,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: TextStyle(
+                        color: _text,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Close',
+                    onPressed: () => Navigator.pop(sheetContext),
+                    icon: Icon(Icons.close_rounded, color: _muted),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                message,
+                style: TextStyle(color: _muted, fontSize: 14, height: 1.55),
+              ),
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () => Navigator.pop(sheetContext),
+                  child: Text(
+                    'Got it',
+                    style: TextStyle(
+                      color: _purple,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _helpButton(String title, String message, {Color? color}) {
+    final helpColor = color ?? _purple;
+
+    return SizedBox(
+      width: 30,
+      height: 30,
+      child: IconButton(
+        tooltip: 'Help: $title',
+        padding: EdgeInsets.zero,
+        visualDensity: VisualDensity.compact,
+        onPressed: () => _showContextHelp(title, message, iconColor: helpColor),
+        icon: Icon(Icons.help_outline_rounded, size: 18, color: helpColor),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     countdownTimer?.cancel();
@@ -406,15 +507,16 @@ class _AdvisorPageState extends State<AdvisorPage> {
         foregroundColor: _text,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        centerTitle: false,
-        title: Text(
-          'Advisor',
-          style: TextStyle(
-            color: _text,
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
+        centerTitle: true,
+        title: Text('Advisor', style: TextStyle(fontWeight: FontWeight.w800)),
+        actions: [
+          IconButton(
+            tooltip: 'Help & Guide',
+            onPressed: _openHelpGuide,
+            icon: Icon(Icons.help_outline_rounded, color: _text),
           ),
-        ),
+          const SizedBox(width: 4),
+        ],
       ),
       body: RefreshIndicator(
         onRefresh: refresh,
@@ -452,9 +554,16 @@ class _AdvisorPageState extends State<AdvisorPage> {
             _sectionHeading(
               'Your Recommendations',
               'Personalized suggestions based on your recorded finances.',
-              trailing: recommendations.isEmpty
-                  ? null
-                  : Container(
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _helpButton(
+                    'Your recommendations',
+                    'These are personalized suggestions generated from your recorded expenses, budgets, and spending patterns. Read each recommendation and consider whether it is appropriate for your financial situation. Generating new advice is subject to the seven-day cooldown.',
+                  ),
+                  if (recommendations.isNotEmpty) ...[
+                    const SizedBox(width: 8),
+                    Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 11,
                         vertical: 6,
@@ -473,6 +582,9 @@ class _AdvisorPageState extends State<AdvisorPage> {
                         ),
                       ),
                     ),
+                  ],
+                ],
+              ),
             ),
             const SizedBox(height: 14),
             if (isGenerating)
@@ -596,13 +708,23 @@ class _AdvisorPageState extends State<AdvisorPage> {
                   ],
                 ),
               ),
-              Container(
-                width: 9,
-                height: 9,
-                decoration: BoxDecoration(
-                  color: statusColor,
-                  shape: BoxShape.circle,
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _helpButton(
+                    'AI Advisor status',
+                    'This card shows whether the app can connect to the AI service. An internet connection is required to generate recommendations. You can also see the recommendation cooldown, the last generation time, and when new advice becomes available.',
+                  ),
+                  const SizedBox(width: 5),
+                  Container(
+                    width: 9,
+                    height: 9,
+                    decoration: BoxDecoration(
+                      color: statusColor,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

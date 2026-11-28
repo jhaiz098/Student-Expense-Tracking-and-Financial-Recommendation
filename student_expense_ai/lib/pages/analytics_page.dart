@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:showcaseview/showcaseview.dart';
 
 import '../database/database_helper.dart';
+import 'help_guide_page.dart';
 
 class AnalyticsPage extends StatefulWidget {
   final GlobalKey analyticsKey;
@@ -609,14 +610,125 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
   Color _categoryColor(int index) =>
       _categoryColors[index % _categoryColors.length];
 
+  void _openHelpGuide() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const HelpGuidePage()),
+    );
+  }
+
+  void _showContextHelp(String title, String message, {Color? iconColor}) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: _card,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: _muted.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Icon(
+                    Icons.help_outline_rounded,
+                    color: iconColor ?? _accent,
+                    size: 22,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: TextStyle(
+                        color: _text,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Close',
+                    onPressed: () => Navigator.pop(sheetContext),
+                    icon: Icon(Icons.close_rounded, color: _muted),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                message,
+                style: TextStyle(color: _muted, fontSize: 14, height: 1.55),
+              ),
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () => Navigator.pop(sheetContext),
+                  child: Text(
+                    'Got it',
+                    style: TextStyle(
+                      color: _accent,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _helpButton(String title, String message, {Color? color}) {
+    final helpColor = color ?? _accent;
+    return SizedBox(
+      width: 30,
+      height: 30,
+      child: IconButton(
+        tooltip: 'Help: $title',
+        padding: EdgeInsets.zero,
+        visualDensity: VisualDensity.compact,
+        onPressed: () => _showContextHelp(title, message, iconColor: helpColor),
+        icon: Icon(Icons.help_outline_rounded, size: 18, color: helpColor),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _background,
       appBar: AppBar(
-        title: const Text('Analytics'),
+        title: const Text(
+          'Analytics',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
         backgroundColor: _background,
         foregroundColor: _text,
+        centerTitle: true,
+        actions: [
+          IconButton(
+            tooltip: 'Help & Guide',
+            onPressed: _openHelpGuide,
+            icon: Icon(Icons.help_outline_rounded, color: _text),
+          ),
+          const SizedBox(width: 4),
+        ],
       ),
       body: RefreshIndicator(
         onRefresh: refresh,
@@ -659,6 +771,8 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                   _sectionIntro(
                     'Spending & Budget',
                     'See how much you spent and the budget amounts recorded for this period.',
+                    helpMessage:
+                        'This section shows total expenses and budget amounts recorded during the selected analysis period. It also shows the remaining amount, budget usage, spending statistics, and comparison with the previous period when available.',
                   ),
                   const SizedBox(height: 10),
                   _overviewCard(),
@@ -666,6 +780,8 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                   _sectionIntro(
                     'Where Your Money Goes',
                     'See which categories account for most of your spending.',
+                    helpMessage:
+                        'Expenses are grouped by category. The chart and list show each category’s share of your total spending, its recorded amount, and how many transactions belong to it. Categories with higher amounts represent a larger part of your spending.',
                   ),
                   const SizedBox(height: 10),
                   _categoryChartCard(),
@@ -673,11 +789,22 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                   _sectionIntro(
                     'Spending Trend',
                     'Compare your recorded expenses by day, week, month, or year.',
+                    helpMessage:
+                        'The spending trend shows how your recorded expenses change over time. Use the dropdown to view the latest 7 days, 6 weeks, 12 months, or 5 years, depending on the selected trend. Tap a point on the chart to see its amount and date range.',
                   ),
                   const SizedBox(height: 10),
                   _monthlyTrendCard(),
                   const SizedBox(height: 12),
-                  _historicalRecordsButton(),
+                  Row(
+                    children: [
+                      Expanded(child: _historicalRecordsButton()),
+                      const SizedBox(width: 4),
+                      _helpButton(
+                        'Browse monthly records',
+                        'Open a specific month to review its recorded expenses, budgets, and category totals. Choose the month and year to view the saved records for that month.',
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 16),
                   _dataNote(),
                 ],
@@ -746,22 +873,33 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
               },
             ),
           ),
+          _helpButton(
+            'Analysis period',
+            'Choose which saved records Analytics should include. This Day shows today, This Week covers Monday through Sunday, and This Month covers the current month. Past 3, 6, and 12 Months include the selected number of recent calendar months. All Time includes all recorded dates. Changing this period updates the summary and category breakdown.',
+          ),
         ],
       ),
     );
   }
 
-  Widget _sectionIntro(String title, String subtitle) {
+  Widget _sectionIntro(String title, String subtitle, {String? helpMessage}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: _text,
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: _text,
+                ),
+              ),
+            ),
+            if (helpMessage != null) _helpButton('$title', helpMessage),
+          ],
         ),
         const SizedBox(height: 4),
         Text(
@@ -911,13 +1049,23 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
           const SizedBox(height: 16),
           Divider(color: _border),
           const SizedBox(height: 10),
-          Text(
-            'Spending statistics',
-            style: TextStyle(
-              color: _text,
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Spending statistics',
+                  style: TextStyle(
+                    color: _text,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              _helpButton(
+                'Spending statistics',
+                'Expenses is the number of expense transactions in the selected period. Average per expense is the total spent divided by the number of expenses. Average per day divides the total spent by the calendar days in the selected period so far. Days with spending counts the dates on which at least one expense was recorded. Average per day and Days with spending are hidden for the This Day period.',
+              ),
+            ],
           ),
           const SizedBox(height: 10),
           Row(
@@ -968,6 +1116,8 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
             _subsectionTitle(
               'Expenses compared to the previous period',
               Icons.compare_arrows_rounded,
+              helpMessage:
+                  'This compares the total expenses in the selected period with the immediately preceding period of the same length. The amounts and date ranges are shown side by side, followed by the difference and percentage change when available. An increase is shown in red and a decrease in green.',
             ),
             const SizedBox(height: 12),
 
@@ -1157,7 +1307,12 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
             const SizedBox(height: 16),
             Divider(color: _border),
             const SizedBox(height: 10),
-            _subsectionTitle('Quick insights', Icons.lightbulb_outline_rounded),
+            _subsectionTitle(
+              'Quick insights',
+              Icons.lightbulb_outline_rounded,
+              helpMessage:
+                  'Quick insights identify the category with the highest total spending and the date with the highest recorded daily spending within the selected period. These are based only on the expenses recorded in the app.',
+            ),
             const SizedBox(height: 10),
             if (topCategory != null)
               _insightLine(
@@ -1173,7 +1328,12 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
           const SizedBox(height: 16),
           Divider(color: _border),
           const SizedBox(height: 10),
-          _subsectionTitle('Largest expenses', Icons.receipt_long_outlined),
+          _subsectionTitle(
+            'Largest expenses',
+            Icons.receipt_long_outlined,
+            helpMessage:
+                'This list displays up to three expense transactions with the highest amounts in the selected period. It includes each transaction’s description, category, date, and amount.',
+          ),
           const SizedBox(height: 5),
           Text(
             'Your three most expensive transactions.',
@@ -1294,7 +1454,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
     );
   }
 
-  Widget _subsectionTitle(String title, IconData icon) {
+  Widget _subsectionTitle(String title, IconData icon, {String? helpMessage}) {
     return Row(
       children: [
         Icon(icon, size: 18, color: _accent),
@@ -1309,6 +1469,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
             ),
           ),
         ),
+        if (helpMessage != null) _helpButton(title, helpMessage),
       ],
     );
   }
@@ -1568,6 +1729,10 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                     }
                   },
                 ),
+              ),
+              _helpButton(
+                'Spending trend',
+                'Choose Daily to see the latest 7 days, Weekly for the latest 6 weeks, Monthly for the latest 12 months, or Yearly for the latest 5 years. Each point represents the total expenses recorded in that interval. Tap a point to view its exact date range and amount.',
               ),
             ],
           ),

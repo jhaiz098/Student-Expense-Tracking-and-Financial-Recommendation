@@ -7,6 +7,7 @@ import 'add_transaction_modal.dart';
 import 'package:student_expense_ai/pages/transactions_page.dart';
 import '../widgets/transaction_tile.dart';
 import 'transaction_details_page.dart';
+import 'help_guide_page.dart';
 
 class HomePage extends StatefulWidget {
   final GlobalKey budgetKey;
@@ -339,6 +340,109 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  void _openHelpGuide() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const HelpGuidePage()),
+    );
+  }
+
+  void _showContextHelp(String title, String message, {Color? iconColor}) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: _cardColor,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: _mutedColor.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Icon(
+                    Icons.help_outline_rounded,
+                    color: iconColor ?? _accentColor,
+                    size: 22,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: TextStyle(
+                        color: _textColor,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Close',
+                    onPressed: () => Navigator.pop(sheetContext),
+                    icon: Icon(Icons.close_rounded, color: _mutedColor),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                message,
+                style: TextStyle(
+                  color: _mutedColor,
+                  fontSize: 14,
+                  height: 1.55,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () => Navigator.pop(sheetContext),
+                  child: Text(
+                    'Got it',
+                    style: TextStyle(
+                      color: _accentColor,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _helpButton(String title, String message, {Color? color}) {
+    final helpColor = color ?? _accentColor;
+    return SizedBox(
+      width: 30,
+      height: 30,
+      child: IconButton(
+        tooltip: 'Help: $title',
+        padding: EdgeInsets.zero,
+        visualDensity: VisualDensity.compact,
+        onPressed: () => _showContextHelp(title, message, iconColor: helpColor),
+        icon: Icon(Icons.help_outline_rounded, size: 18, color: helpColor),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final budgetUsage = periodBudget <= 0 ? 0.0 : periodExpenses / periodBudget;
@@ -351,15 +455,20 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       backgroundColor: _background,
       appBar: AppBar(
-        title: Text(
-          'Home',
-          style: TextStyle(fontWeight: FontWeight.w800, color: _textColor),
-        ),
-        centerTitle: false,
+        title: Text('Home', style: TextStyle(fontWeight: FontWeight.w800)),
+        centerTitle: true,
         backgroundColor: _background,
         foregroundColor: _textColor,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
+        actions: [
+          IconButton(
+            tooltip: 'Help & Guide',
+            onPressed: _openHelpGuide,
+            icon: Icon(Icons.help_outline_rounded, color: _textColor),
+          ),
+          const SizedBox(width: 4),
+        ],
       ),
       body: RefreshIndicator(
         onRefresh: refresh,
@@ -444,7 +553,17 @@ class _HomePageState extends State<HomePage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _periodSelector(),
+                    Row(
+                      children: [
+                        Expanded(child: _periodSelector()),
+                        const SizedBox(width: 4),
+                        _helpButton(
+                          'Time period',
+                          'Choose Daily, Weekly, or Monthly to view the budgets and expenses recorded within that period. Daily covers today, Weekly covers Monday through Sunday, and Monthly covers the current calendar month. This only changes the Home summary; it does not change or move your saved transactions.',
+                          color: Colors.white,
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 18),
                     Row(
                       children: [
@@ -453,10 +572,15 @@ class _HomePageState extends State<HomePage> {
                             'Remaining Budget',
                             style: TextStyle(
                               color: Color(0xFFDCD5FF),
-                              fontSize: 12,
+                              fontSize: 10,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
+                        ),
+                        _helpButton(
+                          'Budget summary',
+                          'This section compares the budgets and expenses recorded during your selected period. Remaining Budget is the amount left after subtracting expenses from the budget. If spending is higher than the budget, the card shows that you are over budget.',
+                          color: Colors.white,
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(
@@ -595,6 +719,10 @@ class _HomePageState extends State<HomePage> {
                             ),
                           ),
                         ),
+                        _helpButton(
+                          'Budget usage',
+                          'The percentage shows how much of your selected-period budget has been used. The progress bar fills as your expenses increase. A warning appears when spending reaches your reminder threshold, and an excess-spending notice appears when expenses go beyond the budget.',
+                        ),
                         if (hasBudget)
                           Text(
                             '$budgetPercentage%',
@@ -689,6 +817,25 @@ class _HomePageState extends State<HomePage> {
             Row(
               children: [
                 Expanded(
+                  child: Text(
+                    'Transaction Filters',
+                    style: TextStyle(
+                      color: _textColor,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                _helpButton(
+                  'Transaction filters',
+                  'Tap Expenses to show only expense transactions, or Budgets to show only budget transactions. Tap the selected filter again to show both types. These buttons filter the transaction list below; they do not delete or change any records.',
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Expanded(
                   child: _transactionFilterButton(
                     label: 'Expenses',
                     type: 'Expense',
@@ -732,6 +879,11 @@ class _HomePageState extends State<HomePage> {
                     ),
                   ),
                 ),
+                _helpButton(
+                  'Recent transactions',
+                  'This list shows your latest recorded expenses and budgets. Tap a transaction to view its details. From the details screen, you can edit or delete the record. Select See all to open the complete transaction history.',
+                ),
+                const SizedBox(width: 4),
                 TextButton(
                   onPressed: _openAllTransactions,
                   style: TextButton.styleFrom(

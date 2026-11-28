@@ -6,6 +6,9 @@ import '../utils/theme_helper.dart';
 import 'about_page.dart';
 import 'manage_categories_page.dart';
 import 'profile_page.dart';
+import 'help_guide_page.dart';
+import 'faq_page.dart';
+import 'contact_support_page.dart';
 
 const Color _settingsPurple = Color(0xFF5B45B5);
 const Color _settingsDarkPurple = Color(0xFFB9A8FF);
@@ -72,6 +75,13 @@ class _SettingsPageState extends State<SettingsPage> {
     } catch (e) {
       debugPrint('Unable to load settings: $e');
     }
+  }
+
+  void _openHelpGuide() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const HelpGuidePage()),
+    );
   }
 
   Future<void> changeTheme(String value) async {
@@ -455,15 +465,20 @@ class _SettingsPageState extends State<SettingsPage> {
     return Scaffold(
       backgroundColor: _background,
       appBar: AppBar(
-        title: Text(
-          'Settings',
-          style: TextStyle(fontWeight: FontWeight.w800, color: _text),
-        ),
+        title: Text('Settings', style: TextStyle(fontWeight: FontWeight.w800)),
         centerTitle: true,
         foregroundColor: _text,
         backgroundColor: _background,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
+        actions: [
+          IconButton(
+            tooltip: 'Help & Guide',
+            onPressed: _openHelpGuide,
+            icon: Icon(Icons.help_outline_rounded, color: _text),
+          ),
+          const SizedBox(width: 4),
+        ],
       ),
       body: RefreshIndicator(
         onRefresh: refresh,
@@ -606,16 +621,46 @@ class _SettingsPageState extends State<SettingsPage> {
             _sectionTitle('Information'),
 
             _settingsCard(
-              child: _settingsTile(
-                icon: Icons.info_outline_rounded,
-                title: 'About',
-                subtitle: 'Application information and details',
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const AboutPage()),
-                  );
-                },
+              child: Column(
+                children: [
+                  _settingsTile(
+                    icon: Icons.help_outline_rounded,
+                    title: 'Frequently Asked Questions',
+                    subtitle: 'Find answers to common questions about the app',
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const FAQPage()),
+                      );
+                    },
+                  ),
+                  Divider(height: 1, color: _border, indent: 70, endIndent: 14),
+                  _settingsTile(
+                    icon: Icons.support_agent_rounded,
+                    title: 'Contact Support',
+                    subtitle: 'Ask questions or report problems',
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const ContactSupportPage(),
+                        ),
+                      );
+                    },
+                  ),
+                  Divider(height: 1, color: _border, indent: 70, endIndent: 14),
+                  _settingsTile(
+                    icon: Icons.info_outline_rounded,
+                    title: 'About',
+                    subtitle: 'Application information and details',
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const AboutPage()),
+                      );
+                    },
+                  ),
+                ],
               ),
             ),
           ],
