@@ -763,8 +763,6 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                   _sectionIntro(
                     'Spending & Budget',
                     'See how much you spent and the budget amounts recorded for this period.',
-                    helpMessage:
-                        'This section shows total expenses and budget amounts recorded during the selected analysis period. It also shows the remaining amount, budget usage, spending statistics, and comparison with the previous period when available.',
                   ),
                   const SizedBox(height: 10),
                   _overviewCard(),

@@ -69,6 +69,8 @@ class _HomePageState extends State<HomePage> {
   Color get _noteBorder =>
       _isDark ? const Color(0xFF40365E) : const Color(0xFFE9E4FA);
 
+  int totalBudgets = 0;
+
   @override
   void initState() {
     super.initState();
@@ -201,6 +203,7 @@ class _HomePageState extends State<HomePage> {
       periodExpenses = expenseTotal;
       periodBudget = budgetTotal;
       budgetReminder = results[2] as int;
+      totalBudgets = budgets.length;
     });
   }
 
@@ -806,24 +809,17 @@ class _HomePageState extends State<HomePage> {
 
             const SizedBox(height: 20),
 
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Transaction Filters',
-                    style: TextStyle(
-                      color: _textColor,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
+            Expanded(
+              child: Text(
+                'Transaction Filters',
+                style: TextStyle(
+                  color: _textColor,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
                 ),
-                _helpButton(
-                  'Transaction filters',
-                  'Tap Expenses to show only expense transactions, or Budgets to show only budget transactions. Tap the selected filter again to show both types. These buttons filter the transaction list below; they do not delete or change any records.',
-                ),
-              ],
+              ),
             ),
+
             const SizedBox(height: 6),
             Row(
               children: [
@@ -871,10 +867,6 @@ class _HomePageState extends State<HomePage> {
                     ),
                   ),
                 ),
-                _helpButton(
-                  'Recent transactions',
-                  'This list shows your 5 latest recorded expenses and budgets according to the selected period. Tap a transaction to view its details. From the details screen, you can edit or delete the record. Select See all to open the complete transaction history.',
-                ),
                 const SizedBox(width: 4),
                 TextButton(
                   onPressed: _openAllTransactions,
@@ -891,7 +883,7 @@ class _HomePageState extends State<HomePage> {
             ),
             const SizedBox(height: 3),
             Text(
-              'Your latest recorded expenses and budget transactions.',
+              'Your 5 latest recorded expenses and budget transactions this period.',
               style: TextStyle(color: _mutedColor, fontSize: 12, height: 1.4),
             ),
             const SizedBox(height: 12),
@@ -970,6 +962,7 @@ class _HomePageState extends State<HomePage> {
                           subtitle: transaction['note'] ?? 'No description',
                           amount: _money.format(amount),
                           isExpense: isExpense,
+                          disableDelete: !isExpense && totalBudgets <= 1,
                           onDelete: () async {
                             await _deleteTransaction(transaction);
                             await refresh();

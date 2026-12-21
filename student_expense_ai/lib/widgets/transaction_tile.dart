@@ -8,6 +8,7 @@ class TransactionTile extends StatelessWidget {
   final String subtitle;
   final String amount;
   final bool isExpense;
+  final bool disableDelete;
 
   final Future<void> Function() onDelete;
   final Future<void> Function() onTap;
@@ -21,6 +22,7 @@ class TransactionTile extends StatelessWidget {
     required this.subtitle,
     required this.amount,
     required this.isExpense,
+    this.disableDelete = false,
     required this.onDelete,
     required this.onEdit,
     required this.onTap,
@@ -178,66 +180,126 @@ class TransactionTile extends StatelessWidget {
                           },
                         ),
                         const SizedBox(width: 4),
-                        _ActionButton(
-                          icon: Icons.delete_outline,
-                          tooltip: 'Delete',
-                          color: expenseColor,
-                          isDark: isDark,
-                          onPressed: () async {
-                            final confirm = await showDialog<bool>(
-                              context: context,
-                              builder: (dialogContext) => AlertDialog(
-                                backgroundColor: isDark
-                                    ? const Color(0xFF211D2D)
-                                    : Colors.white,
-                                surfaceTintColor: Colors.transparent,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(18),
-                                  side: BorderSide(color: borderColor),
-                                ),
-                                title: Text(
-                                  'Delete Transaction?',
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w700,
-                                    color: textColor,
-                                  ),
-                                ),
-                                content: Text(
-                                  'Are you sure you want to delete this transaction?',
-                                  style: TextStyle(
-                                    color: mutedColor,
-                                    height: 1.4,
-                                  ),
-                                ),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () =>
-                                        Navigator.pop(dialogContext, false),
-                                    child: Text(
-                                      'Cancel',
-                                      style: TextStyle(color: mutedColor),
-                                    ),
-                                  ),
-                                  TextButton(
-                                    onPressed: () =>
-                                        Navigator.pop(dialogContext, true),
-                                    child: Text(
-                                      'Delete',
-                                      style: TextStyle(
-                                        color: expenseColor,
-                                        fontWeight: FontWeight.w700,
+                        GestureDetector(
+                          onTap: disableDelete
+                              ? () {
+                                  showDialog<void>(
+                                    context: context,
+                                    builder: (dialogContext) => AlertDialog(
+                                      backgroundColor: isDark
+                                          ? const Color(0xFF211D2D)
+                                          : Colors.white,
+                                      surfaceTintColor: Colors.transparent,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(18),
+                                        side: BorderSide(color: borderColor),
                                       ),
+                                      title: Text(
+                                        'Cannot Delete Budget',
+                                        style: TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w700,
+                                          color: textColor,
+                                        ),
+                                      ),
+                                      content: Text(
+                                        'You cannot delete your only remaining budget. '
+                                        'At least one budget must be available.',
+                                        style: TextStyle(
+                                          color: mutedColor,
+                                          height: 1.4,
+                                        ),
+                                      ),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () =>
+                                              Navigator.pop(dialogContext),
+                                          child: Text(
+                                            'OK',
+                                            style: TextStyle(
+                                              color: primaryColor,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                  ),
-                                ],
-                              ),
-                            );
+                                  );
+                                }
+                              : null,
+                          child: _ActionButton(
+                            icon: Icons.delete_outline,
+                            tooltip: disableDelete
+                                ? 'Cannot delete the only budget'
+                                : 'Delete',
+                            color: disableDelete ? mutedColor : expenseColor,
+                            isDark: isDark,
+                            onPressed: disableDelete
+                                ? null
+                                : () async {
+                                    final confirm = await showDialog<bool>(
+                                      context: context,
+                                      builder: (dialogContext) => AlertDialog(
+                                        backgroundColor: isDark
+                                            ? const Color(0xFF211D2D)
+                                            : Colors.white,
+                                        surfaceTintColor: Colors.transparent,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            18,
+                                          ),
+                                          side: BorderSide(color: borderColor),
+                                        ),
+                                        title: Text(
+                                          'Delete Transaction?',
+                                          style: TextStyle(
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.w700,
+                                            color: textColor,
+                                          ),
+                                        ),
+                                        content: Text(
+                                          'Are you sure you want to delete this transaction?',
+                                          style: TextStyle(
+                                            color: mutedColor,
+                                            height: 1.4,
+                                          ),
+                                        ),
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () => Navigator.pop(
+                                              dialogContext,
+                                              false,
+                                            ),
+                                            child: Text(
+                                              'Cancel',
+                                              style: TextStyle(
+                                                color: mutedColor,
+                                              ),
+                                            ),
+                                          ),
+                                          TextButton(
+                                            onPressed: () => Navigator.pop(
+                                              dialogContext,
+                                              true,
+                                            ),
+                                            child: Text(
+                                              'Delete',
+                                              style: TextStyle(
+                                                color: expenseColor,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    );
 
-                            if (confirm == true) {
-                              await onDelete();
-                            }
-                          },
+                                    if (confirm == true) {
+                                      await onDelete();
+                                    }
+                                  },
+                          ),
                         ),
                       ],
                     ),
@@ -257,7 +319,7 @@ class _ActionButton extends StatelessWidget {
   final String tooltip;
   final Color color;
   final bool isDark;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   const _ActionButton({
     required this.icon,
