@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-const String _supportEmail = 'jamesemmanuel.fernandez@evsu.edu.ph';
+const String _supportEmail = 'studentexpense.support@gmail.com';
 
 const Color _supportPurple = Color(0xFF5B45B5);
 const Color _supportDarkPurple = Color(0xFFB9A8FF);
@@ -104,7 +104,14 @@ ${_messageController.text.trim()}
 
       if (!mounted) return;
 
-      if (!launched) {
+      if (launched) {
+        _subjectController.clear();
+        _messageController.clear();
+
+        setState(() {
+          _concernType = 'Technical Issue';
+        });
+      } else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(

@@ -509,14 +509,6 @@ class _AdvisorPageState extends State<AdvisorPage> {
         elevation: 0,
         centerTitle: true,
         title: Text('Advisor', style: TextStyle(fontWeight: FontWeight.w800)),
-        actions: [
-          IconButton(
-            tooltip: 'Help & Guide',
-            onPressed: _openHelpGuide,
-            icon: Icon(Icons.help_outline_rounded, color: _text),
-          ),
-          const SizedBox(width: 4),
-        ],
       ),
       body: RefreshIndicator(
         onRefresh: refresh,

@@ -471,14 +471,6 @@ class _SettingsPageState extends State<SettingsPage> {
         backgroundColor: _background,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        actions: [
-          IconButton(
-            tooltip: 'Help & Guide',
-            onPressed: _openHelpGuide,
-            icon: Icon(Icons.help_outline_rounded, color: _text),
-          ),
-          const SizedBox(width: 4),
-        ],
       ),
       body: RefreshIndicator(
         onRefresh: refresh,
@@ -624,9 +616,16 @@ class _SettingsPageState extends State<SettingsPage> {
               child: Column(
                 children: [
                   _settingsTile(
+                    icon: Icons.menu_book_rounded,
+                    title: 'Help & Guide',
+                    subtitle: 'Learn how to use the app features',
+                    onTap: _openHelpGuide,
+                  ),
+                  Divider(height: 1, color: _border, indent: 70, endIndent: 14),
+                  _settingsTile(
                     icon: Icons.help_outline_rounded,
                     title: 'Frequently Asked Questions',
-                    subtitle: 'Find answers to common questions about the app',
+                    subtitle: 'Find answers to common questions',
                     onTap: () {
                       Navigator.push(
                         context,

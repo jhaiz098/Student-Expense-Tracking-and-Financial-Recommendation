@@ -461,14 +461,6 @@ class _HomePageState extends State<HomePage> {
         foregroundColor: _textColor,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        actions: [
-          IconButton(
-            tooltip: 'Help & Guide',
-            onPressed: _openHelpGuide,
-            icon: Icon(Icons.help_outline_rounded, color: _textColor),
-          ),
-          const SizedBox(width: 4),
-        ],
       ),
       body: RefreshIndicator(
         onRefresh: refresh,
@@ -721,7 +713,7 @@ class _HomePageState extends State<HomePage> {
                         ),
                         _helpButton(
                           'Budget usage',
-                          'The percentage shows how much of your selected-period budget has been used. The progress bar fills as your expenses increase. A warning appears when spending reaches your reminder threshold, and an excess-spending notice appears when expenses go beyond the budget.',
+                          'The percentage shows how much of your selected-period budget has been used. The progress bar fills as your expenses increase. A warning appears when spending reaches your reminder threshold, and an overspending notice appears when expenses go beyond the budget.',
                         ),
                         if (hasBudget)
                           Text(
@@ -801,7 +793,7 @@ class _HomePageState extends State<HomePage> {
                       const SizedBox(height: 12),
                       _notice(
                         icon: Icons.error_outline_rounded,
-                        title: 'Excess Spending',
+                        title: 'Overspending',
                         message:
                             'Your expenses are above your $selectedPeriod budget.',
                         color: _red,
@@ -881,7 +873,7 @@ class _HomePageState extends State<HomePage> {
                 ),
                 _helpButton(
                   'Recent transactions',
-                  'This list shows your latest recorded expenses and budgets. Tap a transaction to view its details. From the details screen, you can edit or delete the record. Select See all to open the complete transaction history.',
+                  'This list shows your 5 latest recorded expenses and budgets according to the selected period. Tap a transaction to view its details. From the details screen, you can edit or delete the record. Select See all to open the complete transaction history.',
                 ),
                 const SizedBox(width: 4),
                 TextButton(

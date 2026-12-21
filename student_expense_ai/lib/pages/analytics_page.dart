@@ -721,14 +721,6 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
         backgroundColor: _background,
         foregroundColor: _text,
         centerTitle: true,
-        actions: [
-          IconButton(
-            tooltip: 'Help & Guide',
-            onPressed: _openHelpGuide,
-            icon: Icon(Icons.help_outline_rounded, color: _text),
-          ),
-          const SizedBox(width: 4),
-        ],
       ),
       body: RefreshIndicator(
         onRefresh: refresh,
@@ -789,8 +781,6 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                   _sectionIntro(
                     'Spending Trend',
                     'Compare your recorded expenses by day, week, month, or year.',
-                    helpMessage:
-                        'The spending trend shows how your recorded expenses change over time. Use the dropdown to view the latest 7 days, 6 weeks, 12 months, or 5 years, depending on the selected trend. Tap a point on the chart to see its amount and date range.',
                   ),
                   const SizedBox(height: 10),
                   _monthlyTrendCard(),
@@ -1332,7 +1322,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
             'Largest expenses',
             Icons.receipt_long_outlined,
             helpMessage:
-                'This list displays up to three expense transactions with the highest amounts in the selected period. It includes each transaction’s description, category, date, and amount.',
+                'This list displays up to three expense transactions with the highest amounts in the selected period.',
           ),
           const SizedBox(height: 5),
           Text(

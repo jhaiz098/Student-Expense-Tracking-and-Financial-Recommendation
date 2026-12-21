@@ -1,51 +1,88 @@
 import 'package:flutter/material.dart';
 
+const Color _helpPurple = Color(0xFF5B45B5);
+const Color _helpDarkPurple = Color(0xFFB9A8FF);
+
 class HelpGuidePage extends StatelessWidget {
   const HelpGuidePage({super.key});
 
-  static const Color _primary = Color(0xFF5B45B5);
+  bool _isDark(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark;
+
+  Color _background(BuildContext context) =>
+      _isDark(context) ? const Color(0xFF15131E) : const Color(0xFFF7F7FB);
+
+  Color _card(BuildContext context) =>
+      _isDark(context) ? const Color(0xFF211D2D) : Colors.white;
+
+  Color _border(BuildContext context) =>
+      _isDark(context) ? const Color(0xFF393246) : const Color(0xFFE7E4F0);
+
+  Color _text(BuildContext context) =>
+      _isDark(context) ? const Color(0xFFF5F2FF) : const Color(0xFF29263A);
+
+  Color _muted(BuildContext context) =>
+      _isDark(context) ? const Color(0xFFB7B2C8) : const Color(0xFF6F6B82);
+
+  Color _accent(BuildContext context) =>
+      _isDark(context) ? _helpDarkPurple : _helpPurple;
+
+  Color _surface(BuildContext context) =>
+      _isDark(context) ? const Color(0xFF2A2538) : const Color(0xFFFAFAFD);
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final background = isDark
-        ? const Color(0xFF15131E)
-        : const Color(0xFFF7F7FB);
-    final card = isDark ? const Color(0xFF211D2D) : Colors.white;
-    final text = isDark ? const Color(0xFFF5F2FF) : const Color(0xFF29263A);
-    final muted = isDark ? const Color(0xFFB7B2C8) : const Color(0xFF6F6B82);
-    final border = isDark ? const Color(0xFF393246) : const Color(0xFFE7E4F0);
-    final accent = isDark ? const Color(0xFFB9A8FF) : _primary;
+    final background = _background(context);
+    final card = _card(context);
+    final border = _border(context);
+    final text = _text(context);
+    final muted = _muted(context);
+    final accent = _accent(context);
+    final surface = _surface(context);
 
     return Scaffold(
       backgroundColor: background,
       appBar: AppBar(
         title: Text(
           'Help & Guide',
-          style: TextStyle(fontWeight: FontWeight.w800, color: text),
+          style: TextStyle(
+            color: text,
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+          ),
         ),
-        backgroundColor: background,
+        centerTitle: true,
         foregroundColor: text,
+        backgroundColor: background,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         children: [
+          // INTRODUCTION
           Container(
-            padding: const EdgeInsets.all(18),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: isDark
-                    ? const [Color(0xFF7560D5), Color(0xFF49368F)]
-                    : const [Color(0xFF6B54C7), Color(0xFF4B359D)],
-              ),
-              borderRadius: BorderRadius.circular(20),
+              color: surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: border),
             ),
-            child: const Row(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.menu_book_rounded, color: Colors.white, size: 34),
-                SizedBox(width: 14),
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: accent.withValues(
+                      alpha: _isDark(context) ? 0.18 : 0.10,
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(Icons.menu_book_rounded, color: accent, size: 22),
+                ),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -53,16 +90,16 @@ class HelpGuidePage extends StatelessWidget {
                       Text(
                         'How can we help?',
                         style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
+                          color: text,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                      SizedBox(height: 4),
+                      const SizedBox(height: 4),
                       Text(
-                        'Find quick explanations for the app features and common questions.',
+                        'Find explanations and step-by-step guidance for using the app features.',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: muted,
                           fontSize: 12,
                           height: 1.45,
                         ),
@@ -73,13 +110,14 @@ class HelpGuidePage extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 22),
-          _sectionTitle('Using the app', text),
-          _helpCard(
+
+          const SizedBox(height: 16),
+
+          _buildSection(
             context,
-            title: 'Home and budget summary',
+            category: 'Home and budget summary',
             icon: Icons.home_outlined,
-            questions: const [
+            items: const [
               _HelpQuestion(
                 'What does the Home summary show?',
                 'It summarizes the budgets and expenses recorded for the selected time period. The remaining amount is calculated by subtracting expenses from the budget.',
@@ -90,20 +128,16 @@ class HelpGuidePage extends StatelessWidget {
               ),
               _HelpQuestion(
                 'What does Budget Usage mean?',
-                'It shows the portion of the selected-period budget used by expenses. A warning may appear when spending reaches your reminder threshold. An excess-spending notice appears when expenses exceed the budget.',
+                'It shows the portion of the selected-period budget used by expenses. A warning may appear when spending reaches your reminder threshold. An overspending notice appears when expenses exceed the budget.',
               ),
             ],
-            card: card,
-            text: text,
-            muted: muted,
-            border: border,
-            accent: accent,
           ),
-          _helpCard(
+
+          _buildSection(
             context,
-            title: 'Expenses and transactions',
+            category: 'Expenses and transactions',
             icon: Icons.receipt_long_outlined,
-            questions: const [
+            items: const [
               _HelpQuestion(
                 'How do I find a transaction?',
                 'Open Transactions to view your transaction history. Use the available filters or search field to narrow the list.',
@@ -117,17 +151,13 @@ class HelpGuidePage extends StatelessWidget {
                 'They filter the displayed transaction list by record type. Select a filter again to return to showing all transaction types.',
               ),
             ],
-            card: card,
-            text: text,
-            muted: muted,
-            border: border,
-            accent: accent,
           ),
-          _helpCard(
+
+          _buildSection(
             context,
-            title: 'Budgets',
+            category: 'Budgets',
             icon: Icons.account_balance_wallet_outlined,
-            questions: const [
+            items: const [
               _HelpQuestion(
                 'What is a budget used for?',
                 'A budget lets you set an amount to guide and monitor your spending. Compare your expenses with the budget to see how much remains or whether you have exceeded it.',
@@ -137,17 +167,13 @@ class HelpGuidePage extends StatelessWidget {
                 'The reminder appears when your spending reaches the reminder percentage configured in Settings. An excess-spending notice appears when expenses are greater than the budget.',
               ),
             ],
-            card: card,
-            text: text,
-            muted: muted,
-            border: border,
-            accent: accent,
           ),
-          _helpCard(
+
+          _buildSection(
             context,
-            title: 'Analytics',
+            category: 'Analytics',
             icon: Icons.analytics_outlined,
-            questions: const [
+            items: const [
               _HelpQuestion(
                 'What is the Analytics page for?',
                 'Analytics organizes your recorded financial activity into summaries and comparisons to help you review spending patterns and budget performance.',
@@ -157,17 +183,13 @@ class HelpGuidePage extends StatelessWidget {
                 'Check that both pages are set to the same date range and that you are comparing the same type of records. Home uses its Daily, Weekly, or Monthly selection for its summary.',
               ),
             ],
-            card: card,
-            text: text,
-            muted: muted,
-            border: border,
-            accent: accent,
           ),
-          _helpCard(
+
+          _buildSection(
             context,
-            title: 'AI recommendations',
+            category: 'AI recommendations',
             icon: Icons.auto_awesome_outlined,
-            questions: const [
+            items: const [
               _HelpQuestion(
                 'What are AI recommendations?',
                 'They provide suggestions based on your recorded spending information and the app’s spending analysis. Use them as guidance when reviewing your financial decisions.',
@@ -177,17 +199,13 @@ class HelpGuidePage extends StatelessWidget {
                 'Generating AI recommendations requires an internet connection because the app sends the relevant request to its online recommendation service.',
               ),
             ],
-            card: card,
-            text: text,
-            muted: muted,
-            border: border,
-            accent: accent,
           ),
-          _helpCard(
+
+          _buildSection(
             context,
-            title: 'Settings and data',
+            category: 'Settings and data',
             icon: Icons.settings_outlined,
-            questions: const [
+            items: const [
               _HelpQuestion(
                 'Can I change the app appearance?',
                 'Open Settings and use the Theme option to choose the available appearance preference.',
@@ -197,18 +215,15 @@ class HelpGuidePage extends StatelessWidget {
                 'Your expense and budget records are stored locally on your device. Keep this in mind when managing or clearing app data.',
               ),
             ],
-            card: card,
-            text: text,
-            muted: muted,
-            border: border,
-            accent: accent,
           ),
-          const SizedBox(height: 16),
+
+          const SizedBox(height: 20),
+
           Center(
             child: Text(
               'Need help with a specific screen? Look for the ? icon on that screen.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: muted, fontSize: 12, height: 1.5),
+              style: TextStyle(color: muted, fontSize: 11, height: 1.45),
             ),
           ),
         ],
@@ -216,79 +231,106 @@ class HelpGuidePage extends StatelessWidget {
     );
   }
 
-  Widget _sectionTitle(String title, Color color) => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
-    child: Text(
-      title,
-      style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.w900),
-    ),
-  );
-
-  Widget _helpCard(
+  Widget _buildSection(
     BuildContext context, {
-    required String title,
+    required String category,
     required IconData icon,
-    required List<_HelpQuestion> questions,
-    required Color card,
-    required Color text,
-    required Color muted,
-    required Color border,
-    required Color accent,
+    required List<_HelpQuestion> items,
   }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: card,
-        borderRadius: BorderRadius.circular(17),
-        border: Border.all(color: border),
-      ),
-      child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          leading: Icon(icon, color: accent),
-          iconColor: accent,
-          collapsedIconColor: muted,
-          tilePadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 3),
-          childrenPadding: const EdgeInsets.fromLTRB(15, 0, 15, 12),
-          title: Text(
-            title,
-            style: TextStyle(
-              color: text,
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-            ),
+    final text = _text(context);
+    final muted = _muted(context);
+    final accent = _accent(context);
+    final card = _card(context);
+    final border = _border(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 20, bottom: 9),
+          child: Row(
+            children: [
+              Container(
+                width: 4,
+                height: 18,
+                decoration: BoxDecoration(
+                  color: accent,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              const SizedBox(width: 9),
+              Icon(icon, color: accent, size: 17),
+              const SizedBox(width: 7),
+              Text(
+                category,
+                style: TextStyle(
+                  color: text,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
           ),
-          children: questions
-              .map(
-                (item) => Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        item.question,
+        ),
+
+        Container(
+          decoration: BoxDecoration(
+            color: card,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: border),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Column(
+              children: [
+                for (int i = 0; i < items.length; i++) ...[
+                  Theme(
+                    data: Theme.of(context).copyWith(
+                      dividerColor: Colors.transparent,
+                      splashColor: accent.withValues(alpha: 0.06),
+                      highlightColor: accent.withValues(alpha: 0.04),
+                    ),
+                    child: ExpansionTile(
+                      key: PageStorageKey('${category}_${items[i].question}'),
+                      tilePadding: const EdgeInsets.symmetric(
+                        horizontal: 15,
+                        vertical: 3,
+                      ),
+                      childrenPadding: const EdgeInsets.fromLTRB(15, 0, 15, 16),
+                      iconColor: accent,
+                      collapsedIconColor: muted,
+                      title: Text(
+                        items[i].question,
                         style: TextStyle(
                           color: text,
                           fontSize: 13,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
+                          height: 1.35,
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        item.answer,
-                        style: TextStyle(
-                          color: muted,
-                          fontSize: 12,
-                          height: 1.5,
+                      children: [
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            items[i].answer,
+                            style: TextStyle(
+                              color: muted,
+                              fontSize: 13,
+                              height: 1.55,
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              )
-              .toList(),
+
+                  if (i != items.length - 1) Divider(height: 1, color: border),
+                ],
+              ],
+            ),
+          ),
         ),
-      ),
+      ],
     );
   }
 }

@@ -403,7 +403,7 @@ class _AddModalPageState extends State<AddModalPage> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Excess Spending Warning',
+                        'Overspending Warning',
                         style: TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.w800,
@@ -419,7 +419,7 @@ class _AddModalPageState extends State<AddModalPage> {
                   'This expense is ₱${amount.toStringAsFixed(2)}.\n\n'
                   'Recording this expense will result in '
                   '₱${projectedExcess.toStringAsFixed(2)} '
-                  'of excess spending.\n\n'
+                  'of overspending.\n\n'
                   'Do you want to continue?',
                   style: TextStyle(height: 1.5, color: _muted),
                 ),
