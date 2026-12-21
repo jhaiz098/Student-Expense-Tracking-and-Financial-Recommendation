@@ -203,8 +203,8 @@ class TransactionTile extends StatelessWidget {
                                         ),
                                       ),
                                       content: Text(
-                                        'You cannot delete your only remaining budget. '
-                                        'At least one budget must be available.',
+                                        'You cannot delete the only remaining budget while expense records exist. '
+                                        'At least one budget must be available to track your expenses.',
                                         style: TextStyle(
                                           color: mutedColor,
                                           height: 1.4,

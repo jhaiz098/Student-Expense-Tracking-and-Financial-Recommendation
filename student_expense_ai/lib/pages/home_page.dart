@@ -70,6 +70,7 @@ class _HomePageState extends State<HomePage> {
       _isDark ? const Color(0xFF40365E) : const Color(0xFFE9E4FA);
 
   int totalBudgets = 0;
+  int totalExpenses = 0;
 
   @override
   void initState() {
@@ -204,6 +205,7 @@ class _HomePageState extends State<HomePage> {
       periodBudget = budgetTotal;
       budgetReminder = results[2] as int;
       totalBudgets = budgets.length;
+      totalExpenses = expenses.length;
     });
   }
 
@@ -962,7 +964,10 @@ class _HomePageState extends State<HomePage> {
                           subtitle: transaction['note'] ?? 'No description',
                           amount: _money.format(amount),
                           isExpense: isExpense,
-                          disableDelete: !isExpense && totalBudgets <= 1,
+                          disableDelete:
+                              !isExpense &&
+                              totalBudgets <= 1 &&
+                              totalExpenses > 0,
                           onDelete: () async {
                             await _deleteTransaction(transaction);
                             await refresh();
