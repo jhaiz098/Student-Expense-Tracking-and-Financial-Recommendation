@@ -23,7 +23,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       join(dbPath, 'student_expense_ai.db'),
-      version: 4,
+      version: 5,
       onCreate: _createDatabase,
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -38,6 +38,34 @@ class DatabaseHelper {
           await db.execute(
             "ALTER TABLE user_profile ADD COLUMN analyticsPeriod TEXT NOT NULL DEFAULT 'This Month'",
           );
+        }
+        if (oldVersion < 5) {
+          final columns = await db.rawQuery('PRAGMA table_info(settings)');
+
+          final existingColumns = columns
+              .map((column) => column['name'].toString())
+              .toSet();
+
+          if (!existingColumns.contains('expenseReminderEnabled')) {
+            await db.execute('''
+            ALTER TABLE settings
+            ADD COLUMN expenseReminderEnabled INTEGER NOT NULL DEFAULT 1
+          ''');
+          }
+
+          if (!existingColumns.contains('expenseReminderHour')) {
+            await db.execute('''
+            ALTER TABLE settings
+            ADD COLUMN expenseReminderHour INTEGER NOT NULL DEFAULT 20
+          ''');
+          }
+
+          if (!existingColumns.contains('expenseReminderMinute')) {
+            await db.execute('''
+            ALTER TABLE settings
+            ADD COLUMN expenseReminderMinute INTEGER NOT NULL DEFAULT 0
+          ''');
+          }
         }
       },
     );
@@ -76,10 +104,7 @@ class DatabaseHelper {
       CREATE TABLE settings(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         theme TEXT NOT NULL,
-        budgetReminder INTEGER NOT NULL DEFAULT 80,
-        expenseReminderEnabled INTEGER NOT NULL DEFAULT 1,
-        expenseReminderHour INTEGER NOT NULL DEFAULT 20,
-        expenseReminderMinute INTEGER NOT NULL DEFAULT 0
+        budgetReminder INTEGER NOT NULL DEFAULT 80
       );
     ''');
     // aiRecommendation INTEGER NOT NULL
@@ -433,48 +458,16 @@ class DatabaseHelper {
     );
   }
 
-  Future<void> updateExpenseReminderEnabled(bool enabled) async {
-    final db = await database;
-
-    await db.update(
-      'settings',
-      {'expenseReminderEnabled': enabled ? 1 : 0},
-      where: 'id = ?',
-      whereArgs: [1],
-    );
-  }
-
-  Future<void> updateExpenseReminderTime(int hour, int minute) async {
-    if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
-      throw ArgumentError('Invalid reminder time');
-    }
-
-    final db = await database;
-
-    await db.update(
-      'settings',
-      {'expenseReminderHour': hour, 'expenseReminderMinute': minute},
-      where: 'id = ?',
-      whereArgs: [1],
-    );
-  }
-
   Future<Map<String, dynamic>> getSettings() async {
     final db = await database;
 
     final result = await db.query("settings", where: "id = ?", whereArgs: [1]);
 
     if (result.isEmpty) {
-      return {
-        "theme": "System",
-        "budgetReminder": 80,
-        "expenseReminderEnabled": 1,
-        "expenseReminderHour": 20,
-        "expenseReminderMinute": 0,
-      };
+      return {"theme": "System", "budgetReminder": 80};
     }
 
-    String theme = result.first["theme"]?.toString() ?? "Light";
+    String theme = result.first["theme"]?.toString() ?? "System";
 
     if (theme != "System" && theme != "Light" && theme != "Dark") {
       theme = "System";
@@ -483,9 +476,6 @@ class DatabaseHelper {
     return {
       "theme": theme,
       "budgetReminder": result.first["budgetReminder"] ?? 80,
-      "expenseReminderEnabled": result.first["expenseReminderEnabled"] ?? 1,
-      "expenseReminderHour": result.first["expenseReminderHour"] ?? 20,
-      "expenseReminderMinute": result.first["expenseReminderMinute"] ?? 0,
     };
   }
 

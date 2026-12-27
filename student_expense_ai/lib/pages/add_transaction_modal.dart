@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import '../services/expense_reminder_service.dart';
-
+import '../services/expense_checkin_notification_service.dart';
 import '../database/database_helper.dart';
 import 'package:student_expense_ai/models/category.dart';
 
@@ -518,6 +518,13 @@ class _AddModalPageState extends State<AddModalPage> {
       } else {
         if (selectedType == 'Expense') {
           await DatabaseHelper.instance.insertExpense(data);
+
+          // Start/reset the recurring expense reminder after saving.
+          try {
+            await ExpenseCheckInNotificationService.scheduleAfterExpense();
+          } catch (e) {
+            debugPrint('Failed to schedule recurring expense reminder: $e');
+          }
         } else {
           await DatabaseHelper.instance.insertBudget(data);
         }

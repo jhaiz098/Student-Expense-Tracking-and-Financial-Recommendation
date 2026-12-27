@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
-
+import '../services/ai_recommendation_notification_service.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -90,7 +90,21 @@ class _AdvisorPageState extends State<AdvisorPage> {
         userId: 1,
       );
 
-      if (!mounted || saved == null) return;
+      if (saved == null) return;
+
+      // Restore the AI recommendation notification alarm.
+      final savedNextAvailableAt = DateTime.tryParse(
+        saved['next_available_at']?.toString() ?? '',
+      );
+
+      if (savedNextAvailableAt != null &&
+          savedNextAvailableAt.isAfter(DateTime.now())) {
+        await AIRecommendationNotificationService.scheduleNotification(
+          savedNextAvailableAt,
+        );
+      }
+
+      if (!mounted) return;
 
       final decoded = jsonDecode(saved['recommendation'] as String) as List;
 
@@ -105,9 +119,7 @@ class _AdvisorPageState extends State<AdvisorPage> {
           saved['generated_at']?.toString() ?? '',
         );
 
-        nextAvailableAt = DateTime.tryParse(
-          saved['next_available_at']?.toString() ?? '',
-        );
+        nextAvailableAt = savedNextAvailableAt;
       });
 
       updateCooldown();
@@ -458,11 +470,21 @@ class _AdvisorPageState extends State<AdvisorPage> {
         userId: 1,
       );
 
-      if (!mounted) return;
-
       if (saved == null) {
         throw Exception('The generated recommendation could not be loaded.');
       }
+
+      final savedNextAvailableAt = DateTime.tryParse(
+        saved['next_available_at']?.toString() ?? '',
+      );
+
+      if (savedNextAvailableAt != null) {
+        await AIRecommendationNotificationService.scheduleNotification(
+          savedNextAvailableAt,
+        );
+      }
+
+      if (!mounted) return;
 
       final decoded = jsonDecode(saved['recommendation'] as String) as List;
 
