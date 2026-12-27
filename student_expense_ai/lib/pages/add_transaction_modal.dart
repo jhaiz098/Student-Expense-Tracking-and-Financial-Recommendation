@@ -96,6 +96,11 @@ class _AddModalPageState extends State<AddModalPage> {
   final amountController = TextEditingController();
   final noteController = TextEditingController();
 
+  String homePeriod = 'Monthly';
+  double periodBudget = 0;
+  double periodExpenses = 0;
+  bool isLoadingPeriodSummary = false;
+
   String selectedType = 'Budget';
   Category? selectedCategory;
   List<Category> categories = [];
@@ -177,6 +182,8 @@ class _AddModalPageState extends State<AddModalPage> {
         selectedCategory = match;
       });
     }
+
+    await loadPeriodBudgetSummary();
   }
 
   Future<List<Category>> loadCategories() async {
@@ -233,54 +240,124 @@ class _AddModalPageState extends State<AddModalPage> {
       selectedCategory = null;
     });
 
-    if (type == 'Expense' && !categoriesLoaded) {
-      await loadCategories();
+    if (type == 'Expense') {
+      if (!categoriesLoaded) {
+        await loadCategories();
+      }
+
+      await loadPeriodBudgetSummary();
     }
   }
 
-  Future<bool> checkExcessSpending(double newAmount) async {
-    if (selectedType != 'Expense') return false;
+  DateTime _getPeriodStart(String period, DateTime now) {
+    switch (period) {
+      case 'Daily':
+        return DateTime(now.year, now.month, now.day);
 
-    final monthlyBudget = await DatabaseHelper.instance.getCurrentMonthBudget();
+      case 'Weekly':
+        final today = DateTime(now.year, now.month, now.day);
+        return today.subtract(Duration(days: today.weekday - 1));
 
-    final expenses = await DatabaseHelper.instance.getExpenses();
+      case 'Monthly':
+      default:
+        return DateTime(now.year, now.month, 1);
+    }
+  }
+
+  DateTime _getPeriodEnd(String period, DateTime start) {
+    switch (period) {
+      case 'Daily':
+        return start.add(const Duration(days: 1));
+
+      case 'Weekly':
+        return start.add(const Duration(days: 7));
+
+      case 'Monthly':
+      default:
+        return DateTime(start.year, start.month + 1, 1);
+    }
+  }
+
+  String get _periodLabel {
+    switch (homePeriod) {
+      case 'Daily':
+        return 'Remaining today';
+      case 'Weekly':
+        return 'Remaining this week';
+      default:
+        return 'Remaining this month';
+    }
+  }
+
+  Future<Map<String, dynamic>> getPeriodSummary() async {
+    final db = DatabaseHelper.instance;
+
+    final period = await db.getHomePeriod();
+    final budgets = await db.getBudget();
+    final expenses = await db.getExpenses();
+
     final now = DateTime.now();
+    final start = _getPeriodStart(period, now);
+    final end = _getPeriodEnd(period, start);
 
-    double currentMonthlyExpenses = 0;
+    double budgetTotal = 0;
+    double expenseTotal = 0;
+
+    for (final budget in budgets) {
+      final date = DateTime.tryParse(budget['createdAt']?.toString() ?? '');
+
+      if (date != null && !date.isBefore(start) && date.isBefore(end)) {
+        budgetTotal += (budget['amount'] as num?)?.toDouble() ?? 0;
+      }
+    }
 
     for (final expense in expenses) {
-      final createdAt = DateTime.tryParse(
-        expense['createdAt']?.toString() ?? '',
-      );
+      final date = DateTime.tryParse(expense['createdAt']?.toString() ?? '');
 
-      if (createdAt != null &&
-          createdAt.month == now.month &&
-          createdAt.year == now.year) {
-        currentMonthlyExpenses += (expense['amount'] as num).toDouble();
+      if (date == null || date.isBefore(start) || !date.isBefore(end)) {
+        continue;
       }
-    }
 
-    if (widget.transaction != null &&
-        widget.transaction!['type'] == 'Expense') {
-      final oldCreatedAt = DateTime.tryParse(
-        widget.transaction!['createdAt']?.toString() ?? '',
-      );
-
-      if (oldCreatedAt != null &&
-          oldCreatedAt.month == now.month &&
-          oldCreatedAt.year == now.year) {
-        currentMonthlyExpenses -= (widget.transaction!['amount'] as num)
-            .toDouble();
+      // Exclude the existing expense when editing it.
+      if (widget.transaction != null &&
+          widget.transaction!['type'] == 'Expense' &&
+          expense['id'].toString() == widget.transaction!['id'].toString()) {
+        continue;
       }
+
+      expenseTotal += (expense['amount'] as num?)?.toDouble() ?? 0;
     }
 
-    if (currentMonthlyExpenses < 0) {
-      currentMonthlyExpenses = 0;
+    return {'period': period, 'budget': budgetTotal, 'expenses': expenseTotal};
+  }
+
+  Future<void> loadPeriodBudgetSummary() async {
+    if (!mounted) return;
+
+    setState(() {
+      isLoadingPeriodSummary = true;
+    });
+
+    try {
+      final summary = await getPeriodSummary();
+
+      if (!mounted) return;
+
+      setState(() {
+        homePeriod = summary['period'];
+        periodBudget = summary['budget'];
+        periodExpenses = summary['expenses'];
+        isLoadingPeriodSummary = false;
+      });
+    } catch (e) {
+      debugPrint('Failed to load period budget summary: $e');
+
+      if (!mounted) return;
+
+      setState(() {
+        isLoadingPeriodSummary = false;
+      });
     }
-
-    final projectedExpenses = currentMonthlyExpenses + newAmount;
-
-    return projectedExpenses > monthlyBudget;
   }
 
   Future<void> saveTransaction() async {
@@ -316,15 +393,19 @@ class _AddModalPageState extends State<AddModalPage> {
 
     try {
       if (selectedType == 'Expense') {
-        final hasBudget = await DatabaseHelper.instance.hasCurrentMonthBudget();
+        final summary = await getPeriodSummary();
 
-        if (!hasBudget) {
+        final selectedBudget = summary['budget'] as double;
+        final currentExpenses = summary['expenses'] as double;
+        final period = summary['period'] as String;
+
+        if (selectedBudget <= 0) {
           if (!mounted) return;
 
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text(
-                'Please add a budget for this month before recording an expense.',
+                'Please add a budget for this $period period before recording an expense.',
               ),
               behavior: SnackBarBehavior.floating,
             ),
@@ -332,59 +413,11 @@ class _AddModalPageState extends State<AddModalPage> {
           return;
         }
 
-        final willExceedBudget = await checkExcessSpending(amount);
+        final remainingBudget = selectedBudget - currentExpenses;
+        final projectedExpenses = currentExpenses + amount;
+        final projectedExcess = projectedExpenses - selectedBudget;
 
-        if (willExceedBudget) {
-          final monthlyBudget = await DatabaseHelper.instance
-              .getCurrentMonthBudget();
-
-          final expenses = await DatabaseHelper.instance.getExpenses();
-
-          final now = DateTime.now();
-          double monthlyExpenses = 0;
-
-          for (final expense in expenses) {
-            final date = DateTime.tryParse(
-              expense['createdAt']?.toString() ?? '',
-            );
-
-            if (date != null &&
-                date.month == now.month &&
-                date.year == now.year) {
-              monthlyExpenses += (expense['amount'] as num).toDouble();
-            }
-          }
-
-          if (widget.transaction != null &&
-              widget.transaction!['type'] == 'Expense') {
-            final oldDate = DateTime.tryParse(
-              widget.transaction!['createdAt']?.toString() ?? '',
-            );
-
-            if (oldDate != null &&
-                oldDate.month == now.month &&
-                oldDate.year == now.year) {
-              monthlyExpenses -= (widget.transaction!['amount'] as num)
-                  .toDouble();
-            }
-          }
-
-          if (monthlyExpenses < 0) {
-            monthlyExpenses = 0;
-          }
-
-          final projectedExpenses = monthlyExpenses + amount;
-
-          final remainingBudget = (monthlyBudget - monthlyExpenses).clamp(
-            0.0,
-            double.infinity,
-          );
-
-          final projectedExcess = (projectedExpenses - monthlyBudget).clamp(
-            0.0,
-            double.infinity,
-          );
-
+        if (projectedExpenses > selectedBudget) {
           if (!mounted) return;
 
           final shouldProceed = await showDialog<bool>(
@@ -414,12 +447,13 @@ class _AddModalPageState extends State<AddModalPage> {
                   ],
                 ),
                 content: Text(
+                  'Your $period budget has ₱${selectedBudget.toStringAsFixed(2)}.\n\n'
                   'Your remaining budget is '
                   '₱${remainingBudget.toStringAsFixed(2)}.\n\n'
                   'This expense is ₱${amount.toStringAsFixed(2)}.\n\n'
                   'Recording this expense will result in '
                   '₱${projectedExcess.toStringAsFixed(2)} '
-                  'of overspending.\n\n'
+                  'of overspending for this $period period.\n\n'
                   'Do you want to continue?',
                   style: TextStyle(height: 1.5, color: _muted),
                 ),
@@ -573,6 +607,88 @@ class _AddModalPageState extends State<AddModalPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Current period budget summary
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 11,
+                ),
+                decoration: BoxDecoration(
+                  color: _softPurple,
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(color: _border),
+                ),
+                child: isLoadingPeriodSummary
+                    ? Center(
+                        child: SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: _accent,
+                          ),
+                        ),
+                      )
+                    : Row(
+                        children: [
+                          Icon(
+                            Icons.account_balance_wallet_outlined,
+                            color: _accent,
+                            size: 21,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _periodLabel,
+                                  style: TextStyle(
+                                    color: _muted,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '₱${(periodBudget - periodExpenses).toStringAsFixed(2)}',
+                                  style: TextStyle(
+                                    color: periodExpenses > periodBudget
+                                        ? _expenseRed
+                                        : _text,
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                'Spent',
+                                style: TextStyle(color: _muted, fontSize: 10),
+                              ),
+                              Text(
+                                '₱${periodExpenses.toStringAsFixed(2)}',
+                                style: TextStyle(
+                                  color: _text,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                'of ₱${periodBudget.toStringAsFixed(2)}',
+                                style: TextStyle(color: _muted, fontSize: 10),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+              ),
+              const SizedBox(height: 18),
               Text(
                 'What do you want to add?',
                 style: TextStyle(

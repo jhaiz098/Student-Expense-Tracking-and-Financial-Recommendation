@@ -276,11 +276,14 @@ class _TransactionsPageState extends State<TransactionsPage> {
     final int id = transaction['id'] as int;
 
     if (transaction['type'] == 'Budget') {
-      final hasExpenses = await DatabaseHelper.instance.hasExpenses();
+      final budgets = await DatabaseHelper.instance.getBudget();
+      final expenses = await DatabaseHelper.instance.getExpenses();
+
+      final shouldBlockDelete = budgets.length <= 1 && expenses.isNotEmpty;
 
       if (!mounted) return false;
 
-      if (hasExpenses) {
+      if (shouldBlockDelete) {
         await showDialog(
           context: context,
           builder: (dialogContext) => AlertDialog(
@@ -299,14 +302,14 @@ class _TransactionsPageState extends State<TransactionsPage> {
               ),
             ),
             content: Text(
-              'This budget cannot be deleted because expense records exist. '
-              'Please remove the expense records first.',
+              'You cannot delete the only remaining budget while expense records exist. '
+              'At least one budget must be available to track your expenses.',
               style: TextStyle(color: _muted, height: 1.4),
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext),
-                child: Text('OK', style: TextStyle(color: _muted)),
+                child: Text('OK', style: TextStyle(color: _accent)),
               ),
             ],
           ),
@@ -398,6 +401,14 @@ class _TransactionsPageState extends State<TransactionsPage> {
           date.isBefore(rangeEndExclusive);
     }).toList();
 
+    final totalBudgetCount = transactions
+        .where((transaction) => transaction['type'] == 'Budget')
+        .length;
+
+    final hasExpenseRecords = transactions.any(
+      (transaction) => transaction['type'] == 'Expense',
+    );
+
     final filteredPeriodTransactions = periodTransactions.where((transaction) {
       final matchesType =
           selectedTransactionType == null ||
@@ -407,16 +418,16 @@ class _TransactionsPageState extends State<TransactionsPage> {
 
     final groupedTransactions = groupTransactionsByDate(periodTransactions);
 
-    final totalExpenses = periodTransactions
-        .where((transaction) => transaction['type'] == 'Expense')
+    final totalBudgetAmount = periodTransactions
+        .where((transaction) => transaction['type'] == 'Budget')
         .fold<double>(
           0,
           (sum, transaction) =>
               sum + ((transaction['amount'] as num?)?.toDouble() ?? 0),
         );
 
-    final totalBudgetRecords = periodTransactions
-        .where((transaction) => transaction['type'] == 'Budget')
+    final totalExpenseAmount = periodTransactions
+        .where((transaction) => transaction['type'] == 'Expense')
         .fold<double>(
           0,
           (sum, transaction) =>
@@ -536,7 +547,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
                               child: _SummaryItem(
                                 icon: Icons.receipt_long_rounded,
                                 label: 'Total Expenses',
-                                amount: _currencyFormat.format(totalExpenses),
+                                amount: _currencyFormat.format(
+                                  totalExpenseAmount,
+                                ),
                                 color: _red,
                                 isDark: _isDark,
                               ),
@@ -547,7 +560,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                 icon: Icons.account_balance_wallet_rounded,
                                 label: 'Total Budget',
                                 amount: _currencyFormat.format(
-                                  totalBudgetRecords,
+                                  totalBudgetAmount,
                                 ),
                                 color: _green,
                                 isDark: _isDark,
@@ -687,6 +700,10 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                     transaction['note'] ?? 'No description',
                                 amount: _currencyFormat.format(rawAmount),
                                 isExpense: isExpense,
+                                disableDelete:
+                                    !isExpense &&
+                                    totalBudgetCount <= 1 &&
+                                    hasExpenseRecords,
                                 onDelete: () async {
                                   final deleted = await deleteTransaction(
                                     transaction,

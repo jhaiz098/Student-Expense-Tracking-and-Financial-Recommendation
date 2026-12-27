@@ -491,6 +491,12 @@ class _HomePageState extends State<HomePage> {
             ),
             const SizedBox(height: 20),
 
+            // Budget Reminder
+            if (periodBudget <= 0) ...[
+              _budgetReminderCard(),
+              const SizedBox(height: 14),
+            ],
+
             // Monthly Budget
             Showcase(
               key: widget.budgetKey,
@@ -811,14 +817,12 @@ class _HomePageState extends State<HomePage> {
 
             const SizedBox(height: 20),
 
-            Expanded(
-              child: Text(
-                'Transaction Filters',
-                style: TextStyle(
-                  color: _textColor,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                ),
+            Text(
+              'Transaction Filters',
+              style: TextStyle(
+                color: _textColor,
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
               ),
             ),
 
@@ -1123,6 +1127,72 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  Widget _budgetReminderCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: _isDark ? const Color(0xFF282239) : const Color(0xFFF6F4FC),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: _isDark ? const Color(0xFF51436F) : const Color(0xFFE3DDF5),
+        ),
+      ),
+      child: Row(
+        children: [
+          _iconBox(Icons.account_balance_wallet_outlined, _accentColor),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'No budget set for $_periodDescription',
+                  style: TextStyle(
+                    color: _textColor,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Set a budget to start tracking your spending.',
+                  style: TextStyle(
+                    color: _mutedColor,
+                    fontSize: 11,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 9),
+                GestureDetector(
+                  onTap: () async {
+                    final result = await showAddModal(context);
+
+                    if (result == true) {
+                      await refresh();
+                    }
+
+                    if (result == true) {
+                      await refresh();
+                    }
+                  },
+                  child: Text(
+                    'Set a Budget →',
+                    style: TextStyle(
+                      color: _accentColor,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _dataNote() {
     return Container(
       padding: const EdgeInsets.all(13),
@@ -1161,11 +1231,14 @@ class _HomePageState extends State<HomePage> {
     final type = transaction['type'];
 
     if (type == 'Budget') {
-      final hasExpenses = await DatabaseHelper.instance.hasExpenses();
+      final budgets = await DatabaseHelper.instance.getBudget();
+      final expenses = await DatabaseHelper.instance.getExpenses();
 
-      if (!mounted) return;
+      final shouldBlockDelete = budgets.length <= 1 && expenses.isNotEmpty;
 
-      if (hasExpenses) {
+      if (shouldBlockDelete) {
+        if (!mounted) return;
+
         await showDialog(
           context: context,
           builder: (dialogContext) => AlertDialog(
@@ -1184,14 +1257,14 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
             content: Text(
-              'This budget cannot be deleted because expense records exist. '
-              'Please remove the expense records first.',
+              'You cannot delete the only remaining budget while expense records exist. '
+              'At least one budget must be available to track your expenses.',
               style: TextStyle(color: _mutedColor, height: 1.4),
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext),
-                child: Text('OK', style: TextStyle(color: _mutedColor)),
+                child: Text('OK', style: TextStyle(color: _accentColor)),
               ),
             ],
           ),
