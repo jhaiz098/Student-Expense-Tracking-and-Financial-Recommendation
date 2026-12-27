@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../database/database_helper.dart';
 import 'profile_page.dart';
 import 'main_page.dart';
+import '../services/expense_reminder_service.dart';
 
 class StartupPage extends StatefulWidget {
   const StartupPage({super.key});
@@ -20,6 +21,9 @@ class _StartupPageState extends State<StartupPage> {
 
   Future<void> checkProfile() async {
     final profile = await DatabaseHelper.instance.getUserProfile();
+
+    await ExpenseReminderService.requestPermissions();
+    await ExpenseReminderService.refreshSchedule();
 
     if (!mounted) return;
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import '../services/expense_reminder_service.dart';
 
 import '../database/database_helper.dart';
 import 'package:student_expense_ai/models/category.dart';
@@ -520,6 +521,13 @@ class _AddModalPageState extends State<AddModalPage> {
         } else {
           await DatabaseHelper.instance.insertBudget(data);
         }
+      }
+
+      // Refresh the daily expense reminder after saving.
+      try {
+        await ExpenseReminderService.refreshSchedule();
+      } catch (e) {
+        debugPrint('Failed to refresh expense reminder: $e');
       }
 
       if (!mounted) return;

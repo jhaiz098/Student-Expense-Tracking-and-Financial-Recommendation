@@ -6,6 +6,7 @@ import 'analytics_page.dart';
 import 'advisor_page.dart';
 import 'settings_page.dart';
 import '../widgets/bottom_nav.dart';
+import '../services/expense_reminder_service.dart';
 
 class MainPage extends StatefulWidget {
   final bool showTutorial;
@@ -16,11 +17,14 @@ class MainPage extends StatefulWidget {
   State<MainPage> createState() => _MainPageState();
 }
 
-class _MainPageState extends State<MainPage> {
+class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
   int currentIndex = 0;
 
   int refreshKey = 0;
 
+  // Daily reminder refresh
+  Timer? _midnightRefreshTimer;
+  DateTime _lastReminderRefreshDate = DateUtils.dateOnly(DateTime.now());
   // ------------------------------------------------------------
   // HOME TUTORIAL KEYS
   // ------------------------------------------------------------
@@ -62,6 +66,14 @@ class _MainPageState extends State<MainPage> {
   @override
   void initState() {
     super.initState();
+
+    WidgetsBinding.instance.addObserver(this);
+
+    // Check for a new day while the app remains open.
+    _midnightRefreshTimer = Timer.periodic(
+      const Duration(minutes: 1),
+      (_) => _checkForNewDay(),
+    );
 
     ShowcaseView.register(
       autoPlay: false,
@@ -432,9 +444,43 @@ class _MainPageState extends State<MainPage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _midnightRefreshTimer?.cancel();
+
     ShowcaseView.get().unregister();
 
     super.dispose();
+  }
+
+  // ============================================================
+  // EXPENSE REMINDER LIFECYCLE
+  // ============================================================
+
+  Future<void> _refreshExpenseReminder() async {
+    try {
+      await ExpenseReminderService.refreshSchedule();
+    } catch (e) {
+      debugPrint('Failed to refresh expense reminder: $e');
+    }
+  }
+
+  // Refresh when the app returns to the foreground.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _lastReminderRefreshDate = DateUtils.dateOnly(DateTime.now());
+      _refreshExpenseReminder();
+    }
+  }
+
+  // Detect midnight while the app remains open.
+  void _checkForNewDay() {
+    final today = DateUtils.dateOnly(DateTime.now());
+
+    if (today != _lastReminderRefreshDate) {
+      _lastReminderRefreshDate = today;
+      _refreshExpenseReminder();
+    }
   }
 
   // ============================================================

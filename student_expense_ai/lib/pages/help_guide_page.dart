@@ -171,6 +171,38 @@ class HelpGuidePage extends StatelessWidget {
 
           _buildSection(
             context,
+            category: 'Reminders',
+            icon: Icons.notifications_active_outlined,
+            items: const [
+              _HelpQuestion(
+                'What is the Budget Reminder?',
+                'The Budget Reminder notifies you when your spending reaches the percentage of your budget selected in Settings. For example, if your reminder is set to 80%, you will receive a notification when your expenses reach 80% of your budget.',
+              ),
+              _HelpQuestion(
+                'How do I change the Budget Reminder threshold?',
+                'Open Settings and find Budget Reminder under Preferences. Select your preferred percentage. The available thresholds range from 50% to 100%.',
+              ),
+              _HelpQuestion(
+                'What is the Daily Expense Reminder?',
+                'The Daily Expense Reminder reminds you to record your expenses for the day. You can enable or disable it and choose your preferred reminder time in Settings.',
+              ),
+              _HelpQuestion(
+                'When will I receive the Daily Expense Reminder?',
+                'You will receive a reminder at your selected time if you have not recorded any expenses for the current day. If you have already recorded an expense that day, the reminder will not be sent that evening.',
+              ),
+              _HelpQuestion(
+                'How do I change the Daily Expense Reminder time?',
+                'Open Settings and find Daily Expense Reminder under Preferences. Make sure the reminder is enabled, then tap the displayed time to select your preferred reminder time.',
+              ),
+              _HelpQuestion(
+                'Will the Daily Expense Reminder appear every day?',
+                'Yes. When enabled, the reminder is scheduled to repeat daily at your selected time. However, it will be skipped on days when you have already recorded an expense.',
+              ),
+            ],
+          ),
+
+          _buildSection(
+            context,
             category: 'Analytics',
             icon: Icons.analytics_outlined,
             items: const [

@@ -4,6 +4,7 @@ import 'package:student_expense_ai/database/database_helper.dart';
 import 'package:student_expense_ai/widgets/transaction_tile.dart';
 import 'package:student_expense_ai/pages/add_transaction_modal.dart';
 import 'package:student_expense_ai/pages/transaction_details_page.dart';
+import 'package:student_expense_ai/services/expense_reminder_service.dart';
 
 class TransactionsPage extends StatefulWidget {
   const TransactionsPage({super.key});
@@ -322,6 +323,15 @@ class _TransactionsPageState extends State<TransactionsPage> {
     final deletedRows = transaction['type'] == 'Expense'
         ? await DatabaseHelper.instance.deleteExpenses(id)
         : await DatabaseHelper.instance.deleteBudget(id);
+
+    // Refresh the reminder only when an expense was successfully deleted.
+    if (deletedRows > 0 && transaction['type'] == 'Expense') {
+      try {
+        await ExpenseReminderService.refreshSchedule();
+      } catch (e) {
+        debugPrint('Failed to refresh expense reminder: $e');
+      }
+    }
 
     return deletedRows > 0;
   }

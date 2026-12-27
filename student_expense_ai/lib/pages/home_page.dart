@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:showcaseview/showcaseview.dart';
-
+import '../services/expense_reminder_service.dart';
 import '../database/database_helper.dart';
 import 'add_transaction_modal.dart';
 import 'package:student_expense_ai/pages/transactions_page.dart';
@@ -1285,6 +1285,15 @@ class _HomePageState extends State<HomePage> {
     if (!mounted) return;
 
     if (deletedRows > 0) {
+      // Refresh the reminder only when an expense is deleted.
+      if (type == 'Expense') {
+        try {
+          await ExpenseReminderService.refreshSchedule();
+        } catch (e) {
+          debugPrint('Failed to refresh expense reminder: $e');
+        }
+      }
+
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Transaction deleted')));

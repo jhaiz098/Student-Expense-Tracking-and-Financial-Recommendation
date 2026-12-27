@@ -76,7 +76,10 @@ class DatabaseHelper {
       CREATE TABLE settings(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         theme TEXT NOT NULL,
-        budgetReminder INTEGER NOT NULL DEFAULT 80
+        budgetReminder INTEGER NOT NULL DEFAULT 80,
+        expenseReminderEnabled INTEGER NOT NULL DEFAULT 1,
+        expenseReminderHour INTEGER NOT NULL DEFAULT 20,
+        expenseReminderMinute INTEGER NOT NULL DEFAULT 0
       );
     ''');
     // aiRecommendation INTEGER NOT NULL
@@ -430,13 +433,45 @@ class DatabaseHelper {
     );
   }
 
+  Future<void> updateExpenseReminderEnabled(bool enabled) async {
+    final db = await database;
+
+    await db.update(
+      'settings',
+      {'expenseReminderEnabled': enabled ? 1 : 0},
+      where: 'id = ?',
+      whereArgs: [1],
+    );
+  }
+
+  Future<void> updateExpenseReminderTime(int hour, int minute) async {
+    if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+      throw ArgumentError('Invalid reminder time');
+    }
+
+    final db = await database;
+
+    await db.update(
+      'settings',
+      {'expenseReminderHour': hour, 'expenseReminderMinute': minute},
+      where: 'id = ?',
+      whereArgs: [1],
+    );
+  }
+
   Future<Map<String, dynamic>> getSettings() async {
     final db = await database;
 
     final result = await db.query("settings", where: "id = ?", whereArgs: [1]);
 
     if (result.isEmpty) {
-      return {"theme": "Light", "budgetReminder": 80};
+      return {
+        "theme": "System",
+        "budgetReminder": 80,
+        "expenseReminderEnabled": 1,
+        "expenseReminderHour": 20,
+        "expenseReminderMinute": 0,
+      };
     }
 
     String theme = result.first["theme"]?.toString() ?? "Light";
@@ -448,6 +483,9 @@ class DatabaseHelper {
     return {
       "theme": theme,
       "budgetReminder": result.first["budgetReminder"] ?? 80,
+      "expenseReminderEnabled": result.first["expenseReminderEnabled"] ?? 1,
+      "expenseReminderHour": result.first["expenseReminderHour"] ?? 20,
+      "expenseReminderMinute": result.first["expenseReminderMinute"] ?? 0,
     };
   }
 

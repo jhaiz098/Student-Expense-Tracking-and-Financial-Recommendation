@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:showcaseview/showcaseview.dart';
-
+import '../services/expense_reminder_service.dart';
 import '../database/database_helper.dart';
 import '../utils/theme_helper.dart';
 import 'about_page.dart';
@@ -27,6 +27,9 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   String theme = 'System';
   int budgetReminder = 80;
+
+  bool expenseReminderEnabled = true;
+  TimeOfDay expenseReminderTime = const TimeOfDay(hour: 20, minute: 0);
 
   bool get _isDark => Theme.of(context).brightness == Brightness.dark;
 
@@ -71,6 +74,14 @@ class _SettingsPageState extends State<SettingsPage> {
       setState(() {
         theme = data['theme']?.toString() ?? 'System';
         budgetReminder = data['budgetReminder'] as int? ?? 80;
+
+        expenseReminderEnabled =
+            (data['expenseReminderEnabled'] as int? ?? 1) == 1;
+
+        expenseReminderTime = TimeOfDay(
+          hour: data['expenseReminderHour'] as int? ?? 20,
+          minute: data['expenseReminderMinute'] as int? ?? 0,
+        );
       });
     } catch (e) {
       debugPrint('Unable to load settings: $e');
@@ -128,6 +139,72 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
       );
     }
+  }
+
+  Future<void> changeExpenseReminderEnabled(bool enabled) async {
+    try {
+      await DatabaseHelper.instance.updateExpenseReminderEnabled(enabled);
+
+      if (!mounted) return;
+
+      setState(() {
+        expenseReminderEnabled = enabled;
+      });
+
+      await ExpenseReminderService.refreshSchedule();
+    } catch (e) {
+      debugPrint('Unable to update expense reminder: $e');
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to update expense reminder.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  Future<void> changeExpenseReminderTime(TimeOfDay time) async {
+    try {
+      await DatabaseHelper.instance.updateExpenseReminderTime(
+        time.hour,
+        time.minute,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        expenseReminderTime = time;
+      });
+
+      await ExpenseReminderService.refreshSchedule();
+    } catch (e) {
+      debugPrint('Unable to update expense reminder time: $e');
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to update reminder time.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  Future<void> selectExpenseReminderTime() async {
+    if (!expenseReminderEnabled) return;
+
+    final selectedTime = await showTimePicker(
+      context: context,
+      initialTime: expenseReminderTime,
+    );
+
+    if (selectedTime == null || !mounted) return;
+
+    await changeExpenseReminderTime(selectedTime);
   }
 
   Future<void> clearData() async {
@@ -287,6 +364,15 @@ class _SettingsPageState extends State<SettingsPage> {
         case 'budgets':
           await DatabaseHelper.instance.clearBudgets();
           break;
+      }
+
+      // Refresh the daily expense reminder when expenses are deleted.
+      if (choice == 'all' || choice == 'expenses') {
+        try {
+          await ExpenseReminderService.refreshSchedule();
+        } catch (e) {
+          debugPrint('Failed to refresh expense reminder: $e');
+        }
       }
 
       if (!mounted) return;
@@ -577,6 +663,53 @@ class _SettingsPageState extends State<SettingsPage> {
                     if (value != null) changeBudgetReminder(value);
                   },
                 ),
+              ),
+            ),
+
+            const SizedBox(height: 10),
+
+            // Daily expense reminder
+            _settingsCard(
+              child: Column(
+                children: [
+                  _settingsTile(
+                    icon: Icons.notifications_outlined,
+                    title: 'Daily Expense Reminder',
+                    subtitle: 'Remind me to record my daily expenses',
+                    accent: _settingsOrange,
+                    showArrow: false,
+                    onTap: () {},
+                    trailing: Switch(
+                      value: expenseReminderEnabled,
+                      activeTrackColor: _accent,
+                      onChanged: changeExpenseReminderEnabled,
+                    ),
+                  ),
+                  Divider(height: 1, color: _border, indent: 70, endIndent: 14),
+                  _settingsTile(
+                    icon: Icons.access_time_rounded,
+                    title: 'Reminder Time',
+                    subtitle: expenseReminderEnabled
+                        ? 'Choose when you want to be reminded'
+                        : 'Enable the daily reminder to change its time',
+                    accent: _settingsOrange,
+                    showArrow: false,
+                    onTap: selectExpenseReminderTime,
+                    trailing: TextButton(
+                      onPressed: expenseReminderEnabled
+                          ? selectExpenseReminderTime
+                          : null,
+                      child: Text(
+                        expenseReminderTime.format(context),
+                        style: TextStyle(
+                          color: expenseReminderEnabled ? _accent : _subtle,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
 
